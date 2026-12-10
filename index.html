@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Огород настроения</title>
+<meta name="description" content="Выращивай огород из своего настроения: одно маленькое действие в день">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7aa874">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Огород">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,'Segoe UI',Roboto,sans-serif;background:#f6f1e7;color:#3d3529;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 8px}
+h1{font-family:Georgia,'Times New Roman',serif;font-size:22px;margin:0;font-weight:600}
+#streak{background:#fff;border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;box-shadow:0 2px 8px rgba(61,53,41,.08);white-space:nowrap}
+main{padding:8px 16px 96px;max-width:560px;margin:0 auto}
+section{display:none}
+section.active{display:block;animation:fade .25s ease}
+.card{background:#fff;border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 4px 14px rgba(61,53,41,.07)}
+.card h2{font-family:Georgia,serif;font-size:17px;margin:0 0 10px}
+#garden-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cell .soil{position:relative;aspect-ratio:1;border-radius:14px;background:#e7dcc4;display:flex;align-items:center;justify-content:center;font-size:26px;transition:transform .2s}
+.cell.today .soil{outline:2px solid #7aa874;outline-offset:2px}
+.cell .date{text-align:center;font-size:11px;color:#9a8f7c;margin-top:4px}
+.butterfly{position:absolute;top:2px;right:3px;font-size:12px}
+.empty{color:#c9bda1;font-size:18px}
+#greet{font-family:Georgia,serif;font-size:24px;margin:4px 0 2px}
+.sub{color:#9a8f7c;font-size:13px;margin:0 0 14px}
+.mood-row{display:flex;gap:8px}
+.mood-btn{flex:1;aspect-ratio:1;border:none;border-radius:16px;background:#f3ecdd;font-size:26px;cursor:pointer;transition:transform .15s,background .15s;padding:0}
+.mood-btn:active{transform:scale(.94)}
+.mood-btn.sel{background:#7aa874;transform:scale(1.06)}
+.mood-label{display:flex;gap:8px;margin-top:8px}
+.mood-label span{flex:1;text-align:center;font-size:10px;color:#9a8f7c}
+#mood-msg{margin-top:12px;font-size:14px;color:#5c8a58;min-height:20px}
+.task-text{font-size:16px;line-height:1.45;margin:4px 0 14px}
+.btn{display:inline-block;border:none;border-radius:12px;padding:11px 18px;font-size:15px;font-weight:600;cursor:pointer;background:#7aa874;color:#fff;transition:opacity .15s}
+.btn:active{opacity:.8}
+.btn.ghost{background:#f3ecdd;color:#3d3529}
+.btn.done{background:#e7dcc4;color:#6b6046}
+.task-actions{display:flex;gap:8px;flex-wrap:wrap}
+textarea{width:100%;border:none;background:#f6f1e7;border-radius:14px;padding:12px 14px;font-size:15px;font-family:inherit;resize:none;min-height:64px;outline:none}
+.diary-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #f0e9da}
+.diary-row:last-child{border-bottom:none}
+.d-plant{font-size:26px}
+.d-date{font-size:12px;color:#9a8f7c;margin-bottom:2px}
+.d-note{font-size:15px;line-height:1.4}
+.dim{color:#b5ab97}
+#stats-line{display:flex;gap:10px;flex-wrap:wrap;font-size:14px}
+.stat{background:#f3ecdd;border-radius:999px;padding:4px 12px}
+.empty-msg{color:#9a8f7c;font-size:14px;text-align:center;padding:24px 8px}
+footer-note{display:block;font-size:12px;color:#b5ab97;text-align:center;margin-top:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;box-shadow:0 -4px 14px rgba(61,53,41,.08);padding:6px 8px calc(6px + env(safe-area-inset-bottom));max-width:100%}
+nav button{flex:1;border:none;background:none;font-size:11px;color:#9a8f7c;padding:6px 4px;cursor:pointer}
+nav button.active{color:#5c8a58;font-weight:600}
+nav button .ico{display:block;font-size:20px;margin-bottom:2px}
+#install-btn{margin-top:12px}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.grow{animation:pop .45s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (min-width:420px){#garden-grid{grid-template-columns:repeat(7,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Огород настроения</h1>
+  <div id="streak">🔥 0</div>
+</header>
+<main>
+  <section id="screen-garden">
+    <div class="card">
+      <h2>Моя грядка</h2>
+      <div id="garden-grid"></div>
+    </div>
+    <div class="card">
+      <h2>Месяц в цифрах</h2>
+      <div id="stats-line"></div>
+      <footer-note>цветок = хорошее настроение, кактус — ничего страшного, он тоже растёт</footer-note>
+    </div>
+    <div class="card" id="install-card" hidden>
+      <button class="btn" id="install-btn">Установить на телефон</button>
+    </div>
+  </section>
+
+  <section id="screen-today">
+    <div class="card">
+      <h2 id="greet">Привет</h2>
+      <p class="sub">Каким был твой день?</p>
+      <div class="mood-row" id="mood-row"></div>
+      <div class="mood-label"><span>тяжёлый</span><span>сложно</span><span>нейтрально</span><span>хорошо</span><span>чудесно</span></div>
+      <div id="mood-msg"></div>
+    </div>
+    <div class="card">
+      <h2>Маленькое дело дня</h2>
+      <div class="task-text" id="task-text"></div>
+      <div class="task-actions">
+        <button class="btn" id="task-done">Сделал(а)</button>
+        <button class="btn ghost" id="task-reroll">Другое дело</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Вечерняя строка</h2>
+      <textarea id="note" placeholder="Одно предложение: что было хорошего?"></textarea>
+      <div style="margin-top:10px"><button class="btn" id="note-save">Сохранить</button></div>
+    </div>
+  </section>
+
+  <section id="screen-diary">
+    <div class="card">
+      <h2>Дневник</h2>
+      <div id="diary-list"></div>
+    </div>
+  </section>
+</main>
+<nav>
+  <button id="tab-garden"><span class="ico">🌻</span>Огород</button>
+  <button id="tab-today"><span class="ico">✏️</span>Сегодня</button>
+  <button id="tab-diary"><span class="ico">📖</span>Дневник</button>
+</nav>
+<script>
+'use strict';
+(function(){
+var TASKS=[
+'Выпить стакан воды медленно, а не залпом',
+'Выйти на улицу хотя бы на 5 минут',
+'Написать близкому человеку тёплое слово',
+'Выбросить одну ненужную вещь',
+'Потянуться: руки вверх, шея, плечи — две минуты',
+'Помыть одну посуду сразу, не откладывая',
+'Съесть что-то зелёное',
+'Сделать перерыв от экрана на 15 минут',
+'Проветрить комнату',
+'Улыбнуться себе в зеркале (да, серьёзно)',
+'Записать одну мысль, которая крутится в голове',
+'Лечь спать на 15 минут раньше обычного',
+'Сделать зарядку из трёх упражнений',
+'Похвалить себя за что-нибудь конкретное',
+'Убрать одну поверхность в доме',
+'Прочитать две страницы любой книги',
+'Позвонить или голосовое сообщение вместо переписки',
+'Пройтись пешком одну лишнюю остановку',
+'Выпить чай не за делом, а просто так',
+'Слушать одну любимую песню целиком',
+'Полить цветы или протереть один лист',
+'Сделать глубокий вдох десять раз',
+'Написать план из трёх дел на завтра',
+'Отложить телефон за час до сна',
+'Съесть завтрак без спешки',
+'Похвалить кого-то вслух',
+'Разобрать один ящик или полку',
+'Сходить в магазин за одним вкусным',
+'Сфотографировать что-то красивое по пути',
+'Обнять кого-то (или плюшевую игрушку)',
+'Помечтать пять минут, не ограничивая себя',
+'Помочь кому-то мелочью',
+'Выключить уведомления на один вечер',
+'Пройтись босиком по полу и прислушаться к ощущениям',
+'Приготовить что-то очень простое и вкусное',
+'Посмотреть в окно пару минут просто так'
+];
+var MOODS=[
+{emoji:'😞',label:'тяжёлый',plant:'🥀',soil:'#d8c3a5'},
+{emoji:'🙁',label:'сложно',plant:'🌵',soil:'#d9c9a3'},
+{emoji:'😐',label:'нейтрально',plant:'🌿',soil:'#c9b992'},
+{emoji:'🙂',label:'хорошо',plant:'🌷',soil:'#b8a67e'},
+{emoji:'😄',label:'чудесно',plant:'🌻',soil:'#b5a06e'}
+];
+var store={
+get:function(k,d){try{var v=localStorage.getItem('garden_'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
+set:function(k,v){try{localStorage.setItem('garden_'+k,JSON.stringify(v));}catch(e){}}
+};
+var days=store.get('days',{});
+function dkey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function todayKey(){return dkey(new Date());}
+function parseKey(k){var p=k.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
+function hashDay(k){var s=7;for(var i=0;i<k.length;i++){s=(s*31+k.charCodeAt(i))>>>0;}return s;}
+function taskFor(k){var ov=store.get('override',{});if(ov[k])return ov[k];return TASKS[hashDay(k)%TASKS.length];}
+function hasMood(e){return e&&e.mood!==undefined&&e.mood!==null;}
+function streak(){
+var s=0;var d=new Date();
+if(!hasMood(days[dkey(d)])){d.setDate(d.getDate()-1);}
+for(;;){var e=days[dkey(d)];if(hasMood(e)){s++;d.setDate(d.getDate()-1);}else{break;}}
+return s;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function updateStreak(){document.getElementById('streak').textContent='🔥 '+streak();}
+function renderGarden(){
+var grid=document.getElementById('garden-grid');
+grid.innerHTML='';
+var now=new Date();
+for(var i=27;i>=0;i--){
+var d=new Date();d.setDate(now.getDate()-i);
+var k=dkey(d);var e=days[k];
+var m=hasMood(e)?MOODS[e.mood]:null;
+var cell=document.createElement('div');
+cell.className='cell'+(i===0?' today':'');
+var inner='<div class="soil"'+(m?' style="background:'+m.soil+'"':'')+'>'+(m?m.plant:'<span class="empty">·</span>')+(hasMood(e)&&e.taskDone?'<span class="butterfly">🦋</span>':'')+'</div><div class="date">'+d.getDate()+'</div>';
+cell.innerHTML=inner;
+if(i===0&&m){cell.querySelector('.soil').classList.add('grow');}
+grid.appendChild(cell);
+}
+}
+function greet(){var h=new Date().getHours();if(h<5)return 'Доброй ночи';if(h<12)return 'Доброе утро';if(h<18)return 'Добрый день';return 'Добрый вечер';}
+function renderStats(){
+var counts=[0,0,0,0,0];var now=new Date();
+for(var i=0;i<30;i++){var d=new Date();d.setDate(now.getDate()-i);var e=days[dkey(d)];if(hasMood(e))counts[e.mood]++;}
+var parts=[];for(var j=0;j<counts.length;j++){if(counts[j])parts.push('<span class="stat">'+MOODS[j].emoji+' ×'+counts[j]+'</span>');}
+document.getElementById('stats-line').innerHTML=parts.length?parts.join(' '):'<span class="dim">Пока нет данных — всё впереди</span>';
+}
+function renderToday(){
+var k=todayKey();var e=days[k]||{};
+document.getElementById('greet').textContent=greet();
+var mr=document.getElementById('mood-row');mr.innerHTML='';
+MOODS.forEach(function(m,mi){
+var b=document.createElement('button');
+b.className='mood-btn'+(e.mood===mi?' sel':'');
+b.textContent=m.emoji;
+b.setAttribute('aria-label',m.label);
+b.addEventListener('click',function(){saveMood(mi);});
+mr.appendChild(b);
+});
+var msg=document.getElementById('mood-msg');
+if(hasMood(e)){msg.textContent='Растёт сегодня: '+MOODS[e.mood].plant+' «'+MOODS[e.mood].label+'». Можно поменять в любой момент.';}
+else{msg.textContent='';}
+document.getElementById('task-text').textContent=taskFor(k);
+var b1=document.getElementById('task-done');
+b1.textContent=e.taskDone?'Готово ✓':'Сделал(а)';
+b1.classList.toggle('done',!!e.taskDone);
+var note=document.getElementById('note');
+if(document.activeElement!==note){note.value=e.note||'';}
+renderStats();
+}
+function saveMood(id){
+var k=todayKey();var e=days[k]||{};e.mood=id;days[k]=e;store.set('days',days);
+renderToday();renderGarden();updateStreak();
+}
+function toggleTask(){
+var k=todayKey();var e=days[k]||{};e.taskDone=!e.taskDone;days[k]=e;store.set('days',days);
+renderToday();renderGarden();
+}
+function rerollTask(){
+var k=todayKey();var t;
+do{t=TASKS[Math.floor(Math.random()*TASKS.length)];}while(t===taskFor(k));
+var ov=store.get('override',{});ov[k]=t;store.set('override',ov);
+renderToday();
+}
+function saveNote(){
+var k=todayKey();var e=days[k]||{};e.note=document.getElementById('note').value.trim();days[k]=e;store.set('days',days);
+var b=document.getElementById('note-save');b.textContent='Сохранено ✓';setTimeout(function(){b.textContent='Сохранить';},1500);
+renderDiary();
+}
+function renderDiary(){
+var list=document.getElementById('diary-list');
+var keys=Object.keys(days).filter(function(k){return hasMood(days[k]);}).sort().reverse();
+if(!keys.length){list.innerHTML='<p class="empty-msg">Здесь пока пусто. Отметь настроение сегодня — и первая строчка появится 🌱</p>';return;}
+list.innerHTML='';
+keys.forEach(function(k){
+var e=days[k];var m=MOODS[e.mood];
+var dt=parseKey(k).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+var row=document.createElement('div');row.className='diary-row';
+row.innerHTML='<div class="d-plant">'+m.plant+'</div><div class="d-body"><div class="d-date">'+dt+'</div><div class="d-note">'+(e.note?escapeHtml(e.note):'<span class="dim">строка не написана</span>')+'</div></div>';
+list.appendChild(row);
+});
+}
+function showScreen(id){
+['garden','today','diary'].forEach(function(s){
+document.getElementById('screen-'+s).classList.toggle('active',s===id);
+document.getElementById('tab-'+s).classList.toggle('active',s===id);
+});
+if(id==='diary')renderDiary();
+}
+document.getElementById('tab-garden').addEventListener('click',function(){showScreen('garden');});
+document.getElementById('tab-today').addEventListener('click',function(){showScreen('today');});
+document.getElementById('tab-diary').addEventListener('click',function(){showScreen('diary');});
+document.getElementById('task-done').addEventListener('click',toggleTask);
+document.getElementById('task-reroll').addEventListener('click',rerollTask);
+document.getElementById('note-save').addEventListener('click',saveNote);
+var deferredPrompt=null;
+var installCard=document.getElementById('install-card');
+window.addEventListener('beforeinstallprompt',function(e){
+e.preventDefault();deferredPrompt=e;installCard.hidden=false;
+var b=document.getElementById('install-btn');
+b.addEventListener('click',function(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt=null;installCard.hidden=true;}});
+});
+if('serviceWorker' in navigator){
+window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+}
+showScreen('today');
+renderToday();renderGarden();updateStreak();renderDiary();
+})();
+</script>
+</body>
+</html>
